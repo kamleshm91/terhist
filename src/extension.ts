@@ -28,6 +28,7 @@ class TerminalHistoryProvider implements vscode.TreeDataProvider<TerminalCommand
 
     private history: Array<{command: string, timestamp: number}> = [];
     private storagePath: string;
+    private searchFilter: string = '';
 
     constructor(context: vscode.ExtensionContext) {
         this.storagePath = path.join(context.globalStorageUri.fsPath, 'terminal-history.json');
@@ -46,7 +47,15 @@ class TerminalHistoryProvider implements vscode.TreeDataProvider<TerminalCommand
     getChildren(element?: TerminalCommandItem): Thenable<TerminalCommandItem[]> {
         if (!element) {
             // Return all commands in reverse order (newest first)
-            const uniqueCommands = this.getUniqueCommands();
+            let uniqueCommands = this.getUniqueCommands();
+            
+            // Apply search filter if active
+            if (this.searchFilter) {
+                uniqueCommands = uniqueCommands.filter(item => 
+                    item.command.toLowerCase().includes(this.searchFilter.toLowerCase())
+                );
+            }
+            
             return Promise.resolve(
                 uniqueCommands.slice().reverse().map(item => 
                     new TerminalCommandItem(
@@ -89,6 +98,22 @@ class TerminalHistoryProvider implements vscode.TreeDataProvider<TerminalCommand
     clearHistory(): void {
         this.history = [];
         this.saveHistory();
+        this.refresh();
+    }
+
+    deleteCommand(commandText: string): void {
+        this.history = this.history.filter(item => item.command !== commandText);
+        this.saveHistory();
+        this.refresh();
+    }
+
+    setSearchFilter(filter: string): void {
+        this.searchFilter = filter;
+        this.refresh();
+    }
+
+    clearSearchFilter(): void {
+        this.searchFilter = '';
         this.refresh();
     }
 
@@ -192,6 +217,19 @@ export function activate(context: vscode.ExtensionContext) {
         showCollapseAll: false
     });
 
+    // Add this: Handle double-click to run command
+    context.subscriptions.push(
+        treeView.onDidChangeSelection((e) => {
+            if (e.selection.length > 0) {
+                const item = e.selection[0];
+                const command = historyProvider.getCommand(item);
+                const terminal = vscode.window.activeTerminal || vscode.window.createTerminal();
+                terminal.show();
+                terminal.sendText(command);
+            }
+        })
+    );
+
     // Auto-capture terminal input using shell integration
     context.subscriptions.push(
         vscode.window.onDidStartTerminalShellExecution(async (e) => {
@@ -282,6 +320,43 @@ export function activate(context: vscode.ExtensionContext) {
         vscode.commands.registerCommand('terminalHistory.reloadShellHistory', () => {
             historyProvider.reloadShellHistory();
             vscode.window.showInformationMessage('Shell history reloaded from disk');
+        })
+    );
+
+    // Delete single command
+    context.subscriptions.push(
+        vscode.commands.registerCommand('terminalHistory.deleteCommand', (item: TerminalCommandItem) => {
+            historyProvider.deleteCommand(item.commandText);
+            vscode.window.showInformationMessage(`Deleted: ${item.commandText}`);
+        })
+    );
+
+    // Search commands
+    context.subscriptions.push(
+        vscode.commands.registerCommand('terminalHistory.searchCommands', async () => {
+            const searchTerm = await vscode.window.showInputBox({
+                prompt: 'Search terminal history',
+                placeHolder: 'Type to search commands...',
+                value: ''
+            });
+            
+            if (searchTerm !== undefined) {
+                if (searchTerm === '') {
+                    historyProvider.clearSearchFilter();
+                    vscode.window.showInformationMessage('Search cleared');
+                } else {
+                    historyProvider.setSearchFilter(searchTerm);
+                    vscode.window.showInformationMessage(`Filtering by: ${searchTerm}`);
+                }
+            }
+        })
+    );
+
+    // Clear search filter
+    context.subscriptions.push(
+        vscode.commands.registerCommand('terminalHistory.clearSearch', () => {
+            historyProvider.clearSearchFilter();
+            vscode.window.showInformationMessage('Search filter cleared');
         })
     );
 

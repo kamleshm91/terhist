@@ -1,11 +1,11 @@
 {
   "name": "terhist",
   "publisher": "kamleshmundel",
-  "displayName": "terhist",
-  "description": "Terminal history",
-  "version": "0.0.1",
+  "displayName": "Terminal History",
+  "description": "Automatically track all terminal commands",
+  "version": "0.0.4",
   "engines": {
-    "vscode": "^1.90.0"
+    "vscode": "^1.106.0"
   },
   "categories": [
     "Other"
@@ -46,26 +46,51 @@
       },
       {
         "command": "terminalHistory.refresh",
-        "title": "Refresh",
+        "title": "Refresh History",
         "icon": "$(refresh)"
+      },
+      {
+        "command": "terminalHistory.reloadShellHistory",
+        "title": "Reload Shell History from Disk",
+        "icon": "$(sync)"
+      },
+      {
+        "command": "terminalHistory.deleteCommand",
+        "title": "Delete Command",
+        "icon": "$(trash)"
+      },
+      {
+        "command": "terminalHistory.searchCommands",
+        "title": "Search Commands",
+        "icon": "$(search)"
+      },
+      {
+        "command": "terminalHistory.clearSearch",
+        "title": "Clear Search Filter",
+        "icon": "$(clear-all)"
       }
     ],
     "menus": {
       "view/title": [
         {
-          "command": "terminalHistory.captureCommand",
+          "command": "terminalHistory.searchCommands",
           "when": "view == terminalHistory",
           "group": "navigation@1"
         },
         {
-          "command": "terminalHistory.refresh",
+          "command": "terminalHistory.captureCommand",
           "when": "view == terminalHistory",
           "group": "navigation@2"
         },
         {
-          "command": "terminalHistory.clearHistory",
+          "command": "terminalHistory.refresh",
           "when": "view == terminalHistory",
           "group": "navigation@3"
+        },
+        {
+          "command": "terminalHistory.clearHistory",
+          "when": "view == terminalHistory",
+          "group": "navigation@4"
         }
       ],
       "view/item/context": [
@@ -80,6 +105,11 @@
           "group": "inline@2"
         },
         {
+          "command": "terminalHistory.deleteCommand",
+          "when": "view == terminalHistory && viewItem == terminalCommand",
+          "group": "inline@3"
+        },
+        {
           "command": "terminalHistory.runCommand",
           "when": "view == terminalHistory && viewItem == terminalCommand",
           "group": "1_actions@1"
@@ -88,6 +118,11 @@
           "command": "terminalHistory.copyCommand",
           "when": "view == terminalHistory && viewItem == terminalCommand",
           "group": "1_actions@2"
+        },
+        {
+          "command": "terminalHistory.deleteCommand",
+          "when": "view == terminalHistory && viewItem == terminalCommand",
+          "group": "1_actions@3"
         }
       ]
     }
@@ -107,7 +142,7 @@
     "test": "vscode-test"
   },
   "devDependencies": {
-    "@types/vscode": "^1.90.0",
+    "@types/vscode": "^1.106.1",
     "@types/mocha": "^10.0.10",
     "@types/node": "22.x",
     "typescript-eslint": "^8.46.3",
